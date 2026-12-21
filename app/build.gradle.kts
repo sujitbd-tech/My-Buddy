@@ -3,17 +3,35 @@ plugins {
  id("org.jetbrains.kotlin.android")
  id("org.jetbrains.kotlin.plugin.compose")
 }
+val releaseVersionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
+val releaseVersionName = System.getenv("VERSION_NAME") ?: "1.0.0"
+val signingStoreFile = System.getenv("ANDROID_KEYSTORE_FILE")
+val signingStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+val signingKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
+val signingKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
 android {
  namespace = "com.mybuddy.ai"
  compileSdk = 35
- defaultConfig { applicationId = "com.mybuddy.ai"; minSdk = 26; targetSdk = 35; versionCode = 1; versionName = "1.0.0" }
- compileOptions {
-  sourceCompatibility = JavaVersion.VERSION_17
-  targetCompatibility = JavaVersion.VERSION_17
+ defaultConfig {
+  applicationId = "com.mybuddy.ai"
+  minSdk = 26
+  targetSdk = 35
+  versionCode = releaseVersionCode
+  versionName = releaseVersionName
  }
- kotlinOptions {
-  jvmTarget = "17"
+ compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+ kotlinOptions { jvmTarget = "17" }
+ signingConfigs {
+  create("release") {
+   if (signingStoreFile != null && signingStorePassword != null && signingKeyAlias != null && signingKeyPassword != null) {
+    storeFile = file(signingStoreFile)
+    storePassword = signingStorePassword
+    keyAlias = signingKeyAlias
+    keyPassword = signingKeyPassword
+   }
+  }
  }
+ buildTypes { getByName("release") { signingConfig = signingConfigs.getByName("release"); isMinifyEnabled = false } }
  buildFeatures { compose = true }
 }
 dependencies {
