@@ -1,6 +1,7 @@
 package com.mybuddy.ai
 
 import android.os.Bundle
+import android.app.Activity
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -23,12 +24,31 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 class MainActivity : ComponentActivity() {
- override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { BuddyHome() } }
+ override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { BuddyHome(this) } }
 }
 private data class Feature(val title:String,val detail:String,val icon:ImageVector)
 
 @Composable
-fun BuddyHome() {
+fun BuddyHome(activity: Activity) {
+ var availableUpdate by remember { mutableStateOf<BuddyUpdate?>(null) }
+ LaunchedEffect(Unit) {
+  AppUpdater.check(activity) { result -> availableUpdate = result }
+ }
+ if (availableUpdate != null) {
+  AlertDialog(
+   onDismissRequest = { availableUpdate = null },
+   title = { Text("My Buddy update available") },
+   text = { Text("Version ${availableUpdate!!.versionName} is ready. Download and install it now?") },
+   confirmButton = {
+    TextButton(onClick = {
+     val update = availableUpdate!!
+     availableUpdate = null
+     AppUpdater.downloadAndInstall(activity, update)
+    }) { Text("Update Now") }
+   },
+   dismissButton = { TextButton(onClick = { availableUpdate = null }) { Text("Later") } }
+  )
+ }
  var bn by remember { mutableStateOf(true) }
  var message by remember { mutableStateOf("") }
  var response by remember { mutableStateOf("") }
